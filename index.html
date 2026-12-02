@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Retailer OTF Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a market-intelligence desk tool, terse and exact.
+   IDEA: a railway timetable board — operators as columns, deno slabs as rows.
+   PICTURE: the summary grid itself, brand colours heading each column.
+   COLOUR and TYPE: white/black, signal red for alerts; brand hues only on brand labels. Archivo wide.
+   LAYOUT: top tabs on desktop, app-style bottom bar on phones; tables become cards under 700px. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mut:light-dark(#666,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#f4f4f2,#181818);--red:#e4002b;--ok:light-dark(#0a7a3d,#4cc27e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Hind Siliguri",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+header{border-top:8px solid var(--ink);padding:calc(18px + env(safe-area-inset-top)) max(4vw,16px) 0}
+h1{font-size:clamp(26px,4vw,42px);line-height:1.05;margin:0;font-weight:800;font-stretch:112%;text-wrap:balance}
+.sub{color:var(--mut);margin:6px 0 14px;font-size:14px}
+nav{display:flex;gap:4px;border-bottom:2px solid var(--ink)}
+nav button{all:unset;cursor:pointer;padding:10px 16px;font-weight:700;font-stretch:108%;border-radius:6px 6px 0 0;display:flex;gap:8px;align-items:center}
+nav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.band{padding:22px max(4vw,16px) 48px;max-width:1400px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.btn{font:inherit;font-weight:700;border:2px solid var(--ink);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink)}.btn.warn{border-color:var(--red);background:transparent;color:var(--red)}
+.btn:disabled{opacity:.4;cursor:default}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;font:inherit;font-size:15px;border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:8px 14px;border-radius:99px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mut);flex:1 1 150px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:28px;margin-top:18px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.n{text-align:right;white-space:nowrap}
+.sum{font-size:15px}
+.sum thead th{border-bottom:3px solid var(--ink);font-stretch:110%;font-size:17px}
+.sum tr.k td{font-weight:700;font-size:17px;background:var(--soft)}
+.sum tr.h td{font-weight:700;color:var(--mut);font-size:12px;padding-top:14px;border-bottom:2px solid var(--line)}
+.sum td.cat{font-weight:600}
+.sum td.tap{cursor:pointer;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
+.used{font-size:13px;color:var(--mut);margin-top:6px}
+.bn{font-weight:800}.flag{color:var(--red);font-weight:700}.up{color:var(--ok);font-weight:700}.dn{color:var(--red);font-weight:700}
+.drop{border:2px dashed var(--mut);border-radius:14px;padding:30px 16px;text-align:center;cursor:pointer;margin:16px 0;background:var(--soft)}
+.drop.on{border-color:var(--red)}.drop b{font-size:20px;font-stretch:110%}
+.status{font-size:14px;color:var(--mut);min-height:22px;margin:6px 0}
+.status.err{color:var(--red)}
+.rev input,.rev select{min-height:40px;padding:5px 8px;font-size:15px}
+.rev td{padding:4px 5px}.rev .w{min-width:200px}.rev .nn{width:96px}
+.scroll{overflow-x:auto}
+.empty{padding:32px 16px;text-align:center;color:var(--mut);border:1px solid var(--line);border-radius:12px}
+.note{font-size:13px;color:var(--mut)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.rules{max-width:780px}.rules h3{font-stretch:110%;margin:28px 0 8px}
+code{background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+#pop{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(92vw,480px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;white-space:pre-line;z-index:20;box-shadow:0 8px 30px #0005}
+.hide{display:none!important}
+@media(max-width:700px){
+  body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border:0;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+  nav button{flex-direction:column;gap:2px;font-size:11px;padding:6px 8px;border-radius:10px;flex:1;text-align:center;justify-content:center}
+  nav button svg{width:22px;height:22px}
+  nav button[aria-selected=true]{background:var(--soft);color:var(--ink)}
+  .sum{font-size:13px}.sum th,.sum td{padding:7px 5px}.sum thead th{font-size:14px}.sum tr.k td{font-size:14px}
+  .stack thead{display:none}.stack tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .stack td{border:0;padding:2px 0;text-align:left;white-space:normal}.stack td::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut)}
+  .stack td.full{grid-column:1/-1;font-weight:600}
+  .rev thead{display:none}.rev tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+  .rev td{border:0;padding:0}.rev td::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut)}
+  .rev td.w{grid-column:1/-1;min-width:0}.rev .nn{width:auto}.rev td.n{align-self:end;padding-bottom:10px}
+  .rev table,.rev tbody{display:block}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Retailer OTF tracker</h1>
+  <p class="sub">GP · BL · Robi · Cirkle — deno-wise OTF/commission, day by day. <span id="store">Loading…</span></p>
+  <nav role="tablist">
+    <button role="tab" data-v="summary" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Summary</button>
+    <button role="tab" data-v="offers" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Offers</button>
+    <button role="tab" data-v="upload" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Upload</button>
+    <button role="tab" data-v="rules" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</button>
+  </nav>
+</header>
+
+<main>
+<section class="band" id="v-summary">
+  <div class="row">
+    <label class="f" style="flex:0 1 180px">Month<select id="mon"></select></label>
+    <button class="btn ghost" id="copySum">Copy for Excel</button>
+    <button class="btn ghost hide" id="xlsSum">Download Excel</button>
+  </div>
+  <div class="status" id="copyMsg"></div>
+  <div id="sumOut"></div>
+</section>
+
+<section class="band hide" id="v-offers">
+  <div class="chips" id="obrands"></div>
+  <div class="row" style="margin-top:12px"><label class="f" style="flex:0 1 220px">Upload date<select id="odate"></select></label></div>
+  <div class="chips" id="osec" style="margin-top:12px"></div>
+  <div id="offOut" style="margin-top:14px"></div>
+</section>
+
+<section class="band hide" id="v-upload">
+  <div class="row">
+    <label class="f">Brand<select id="ubrand"></select></label>
+    <label class="f">Date<input type="date" id="udate"></label>
+    <label class="f">Section<select id="usec"></select></label>
+  </div>
+  <div class="drop" id="drop" tabindex="0" role="button">
+    <b>Add screenshots or Excel</b><br><span class="note">Tap to pick from gallery · drop or paste on desktop · several at once is fine</span>
+    <input type="file" id="file" multiple accept="image/*,.xlsx,.xls,.csv" class="hide">
+  </div>
+  <div class="status" id="ustat"></div>
+  <div id="revWrap" class="hide">
+    <h3 style="margin:18px 0 6px">Check, then save <span class="note" id="revNote"></span></h3>
+    <div class="rev"><table><thead><tr><th>Brand</th><th>Date</th><th>Section</th><th>Offer</th><th class="n">Deno Tk</th><th class="n">Validity d</th><th class="n">Comm. Tk</th><th class="n">OTF %</th><th></th></tr></thead><tbody id="rev"></tbody></table></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" id="addRow">Add row</button>
+      <button class="btn ghost" id="clrRev">Discard</button>
+      <button class="btn" id="saveRev" style="flex:1 1 140px">Save</button>
+    </div>
+  </div>
+</section>
+
+<section class="band hide rules" id="v-rules">
+  <div id="keyBox" class="hide">
+    <h3>Screenshot reading</h3>
+    <p class="note">Outside Claude, screenshots are read with your own Claude API key (from console.anthropic.com). It is stored only on this device, never in GitHub.</p>
+    <div class="row">
+      <label class="f" style="flex:2 1 260px">Claude API key<input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-…"></label>
+      <label class="f">Model<input id="apiModel"></label>
+      <button class="btn" id="saveKey">Save key</button>
+    </div>
+    <div class="status" id="keyMsg"></div>
+  </div>
+  <h3>Category rules</h3>
+  <div class="row">
+    <label class="f">Low slab up to (Tk)<input type="number" id="cb1"></label>
+    <label class="f">Mid slab up to (Tk)<input type="number" id="cb2"></label>
+    <label class="f">Monthly validity (days)<input type="number" id="cm"></label>
+    <label class="f">OTF cap (%)<input type="number" id="ccap" step="0.5"></label>
+  </div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="saveCfg">Save rules</button><span class="status" id="cfgMsg"></span></div>
+  <div id="bkBox" class="hide">
+    <h3>Backup</h3>
+    <p class="note">On GitHub, data lives in this phone's or browser's storage. Download a backup now and then, and import it on another device.</p>
+    <div class="row"><button class="btn ghost" id="bkOut">Download backup</button><button class="btn ghost" id="bkIn">Import backup</button><input type="file" id="bkFile" accept=".json" class="hide"></div>
+    <div class="status" id="bkMsg"></div>
+  </div>
+  <h3>How the summary is counted</h3>
+  <p><b>Deno count with OTF/CB</b> counts denos with commission above 0. <b>Average CB/OTF %</b> is the simple average of OTF % over those denos; OTF % = commission Tk ÷ deno Tk.</p>
+  <p><b>Monthly</b> means validity of exactly 30 days; anything else is Non-monthly. For each brand and section the latest upload inside the month is used.</p>
+  <p><b>Data table:</b> Internet + Combo. Watch/streaming packs (Chorki, Toffee, Bioscope, Hoichoi…) inside Internet go to the Others/Watch packs row. <b>Voice table:</b> Minute, with Rate Cutter as Others.</p>
+  <h3>Excel format</h3>
+  <p>Headers in any order: <code>Brand</code>, <code>Date</code>, <code>Section</code> (Internet / Combo / Minute / Rate Cutter), <code>Offer</code>, <code>Deno</code>, <code>Validity</code>, and <code>Commission</code> (Tk) or <code>OTF %</code>. Brand and Date may be left out and taken from the Upload form.</p>
+</section>
+</main>
+<div id="pop" class="hide" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const BR=[{k:'gp',n:'GP',c:'#1a9bd7'},{k:'bl',n:'BL',c:'#f26a1b'},{k:'robi',n:'Robi',c:'#e3262e'},{k:'cirkle',n:'Cirkle',c:'#8a3ffc'}];
+const BN=Object.fromEntries(BR.map(b=>[b.k,b]));
+const SEC={data:'Internet',combo:'Combo',voice:'Minute',rc:'Rate Cutter'};
+const WATCH=/chorki|toffee|bioscope|hoichoi|binge|zee5|netflix|youtube|tiktok|facebook|ott|watch|streaming|music|spotify|gaming/i;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toEn=s=>String(s??'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+const num=v=>{if(v===null||v===undefined||v==='')return null;const n=parseFloat(toEn(v).replace(/[^0-9.\-]/g,''));return isNaN(n)?null:n};
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const monLabel=m=>MN[+m.slice(5,7)-1]+"'"+m.slice(2,4);
+const dayLabel=d=>(+d.slice(8))+' '+MN[+d.slice(5,7)-1]+' '+d.slice(0,4);
+const fmtP=p=>p.toFixed(1)+'%';
+const inClaude=!!(window.claude&&window.claude.use);
+
+let snaps={},cfg={b1:400,b2:600,m:30,cap:10},db=null,sample=null;
+let review=[],editing=null,view='summary',oBrand='gp',oSec='all';
+const LS='otf-tracker-v2',KEY='otf-tracker-key';
+const fixRow=r=>({...r,section:SEC[r.section]?r.section:'data'});
+const fixSnap=s=>({...s,rows:(s.rows||[]).map(fixRow)});
+try{const s=JSON.parse(localStorage.getItem(LS)||localStorage.getItem('otf-tracker-v1')||'{}');
+  for(const [k,v] of Object.entries(s.snaps||{}))snaps[k]=fixSnap(v);
+  if(localStorage.getItem(LS)&&s.cfg)cfg={...cfg,...s.cfg}}catch(e){}
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({snaps,cfg}))}catch(e){}};
+let keyCfg={key:'',model:'claude-sonnet-5-5'};try{keyCfg={...keyCfg,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+
+const pct=r=>r.price>0?(r.comm||0)/r.price*100:0;
+const monthly=r=>r.validity===cfg.m;
+const slab=p=>p<=cfg.b1?0:p<=cfg.b2?1:2;
+const key=r=>r.section+'|'+r.price+'|'+(r.validity??'');
+const isWatch=r=>r.section==='data'&&WATCH.test(r.offer||'');
+function pop(t){const p=$('pop');p.textContent=t;p.classList.remove('hide');clearTimeout(pop.t);pop.t=setTimeout(()=>p.classList.add('hide'),4500)}
+
+/* ---------- storage ---------- */
+function rowsFor(brand,month,sections){
+  const out=[],used={};
+  for(const s of sections){
+    const ds=Object.values(snaps).filter(x=>x.brand===brand&&x.date.startsWith(month)&&x.rows.some(r=>r.section===s)).map(x=>x.date).sort();
+    if(!ds.length)continue;const d=ds[ds.length-1];used[d]=1;
+    out.push(...snaps[brand+'_'+d].rows.filter(r=>r.section===s));
+  }
+  return {rows:out,dates:Object.keys(used).sort()};
+}
+async function putSnap(o){const id=o.brand+'_'+o.date;snaps[id]=o;lsSave();if(db)await db.doc('snapshots/'+id).set(o)}
+async function delSnap(id){delete snaps[id];lsSave();if(db)await db.doc('snapshots/'+id).delete();render()}
+
+/* ---------- summary ---------- */
+function months(){const s=new Set(Object.values(snaps).map(x=>x.date.slice(0,7)));s.add(today().slice(0,7));return [...s].sort().reverse()}
+function cell(list){
+  const t=list.map(r=>'Tk '+r.price+' · '+(r.validity??'?')+'d · '+fmtP(pct(r))+(r.offer?' · '+r.offer:'')).join('\n');
+  return list.length?'<td class="n tap" data-t="'+esc(t)+'">'+list.length+'</td>':'<td class="n">0</td>';
+}
+function buildSummary(month,kind){
+  const isData=kind==='data',secs=isData?['data','combo']:['voice','rc'];
+  const per=BR.map(b=>{const g=rowsFor(b.k,month,secs);g.rows=g.rows.filter(r=>(r.comm||0)>0);return g});
+  const by=f=>per.map(g=>g.rows.filter(f));
+  const sl=['<'+cfg.b1,(cfg.b1+1)+'<>'+cfg.b2,cfg.b2+'+'],cat=[];
+  if(isData){
+    cat.push(['Non-Monthly Data/Combo','All',by(r=>!isWatch(r)&&!monthly(r))]);
+    [['Monthly Data','data'],['Monthly Combo','combo']].forEach(([lab,s])=>sl.forEach((x,j)=>cat.push([j?'':lab,x,by(r=>r.section===s&&!isWatch(r)&&monthly(r)&&slab(r.price)===j)])));
+    cat.push(['Others/Watch packs','',by(isWatch)]);
+  }else{
+    cat.push(['Non-Monthly','All',by(r=>r.section==='voice'&&!monthly(r))]);
+    sl.forEach((x,j)=>cat.push([j?'':'Monthly',x,by(r=>r.section==='voice'&&monthly(r)&&slab(r.price)===j)]));
+    cat.push(['Others (Rate Cutter)','',by(r=>r.section==='rc')]);
+  }
+  const avg=g=>g.rows.length?g.rows.reduce((a,r)=>a+pct(r),0)/g.rows.length:null;
+  const capF=g=>g.rows.filter(r=>pct(r)>cfg.cap+1e-9).length;
+  return {per,cat,avg,capF,title:monLabel(month)+' ('+(isData?'Data':'Voice')+')'};
+}
+function sumTable(S){
+  let h='<div class="scroll"><table class="sum"><thead><tr><th>'+esc(S.title)+'</th><th></th>'+BR.map(b=>'<th class="n"><span class="bn" style="color:'+b.c+'">'+b.n+'</span></th>').join('')+'</tr></thead><tbody>';
+  h+='<tr class="k"><td colspan="2">Deno count with OTF/CB</td>'+S.per.map(g=>cell(g.rows)).join('')+'</tr>';
+  h+='<tr class="k"><td colspan="2">Average CB/OTF %</td>'+S.per.map(g=>{const a=S.avg(g);return '<td class="n">'+(a===null?'–':fmtP(a))+'</td>'}).join('')+'</tr>';
+  h+='<tr class="h"><td>Category-wise breakdown</td><td>Deno</td>'+BR.map(b=>'<td class="n">'+b.n+'</td>').join('')+'</tr>';
+  for(const [c,d,l] of S.cat)h+='<tr><td class="cat">'+esc(c)+'</td><td>'+esc(d)+'</td>'+l.map(cell).join('')+'</tr>';
+  h+='</tbody></table></div>';
+  const used=S.per.map((g,i)=>BR[i].n+': '+(g.dates.length?g.dates.map(dayLabel).join(', '):'no upload')).join(' · ');
+  const caps=S.per.map((g,i)=>S.capF(g)?BR[i].n+' '+S.capF(g):'').filter(Boolean);
+  h+='<div class="used">Uploads used — '+esc(used)+'</div>';
+  if(caps.length)h+='<div class="used flag">Above '+cfg.cap+'% cap (check for misreads): '+esc(caps.join(', '))+'</div>';
+  return h;
+}
+function sumAOA(S){
+  const A=[[S.title,'',...BR.map(b=>b.n)],['Deno Count with OTF/CB','',...S.per.map(g=>g.rows.length)],['Average CB/OTF%','',...S.per.map(g=>{const a=S.avg(g);return a===null?'':fmtP(a)})],['Category wise breakdown','Deno',...BR.map(b=>b.n)]];
+  for(const [c,d,l] of S.cat)A.push([c,d,...l.map(x=>x.length)]);return A;
+}
+function renderSummary(){
+  const ms=months(),cur=ms.includes($('mon').value)?$('mon').value:ms[0];
+  $('mon').innerHTML=ms.map(m=>'<option value="'+m+'"'+(m===cur?' selected':'')+'>'+monLabel(m)+'</option>').join('');
+  if(!Object.values(snaps).some(x=>x.date.startsWith(cur))){$('sumOut').innerHTML='<div class="empty" style="margin-top:18px">No uploads for '+monLabel(cur)+' yet. Open <b>Upload</b> and add screenshots.</div>';return}
+  $('sumOut').innerHTML='<div class="grid2"><div>'+sumTable(buildSummary(cur,'data'))+'</div><div>'+sumTable(buildSummary(cur,'voice'))+'</div></div><p class="note" style="margin-top:14px">Tap a count to see the denos behind it.</p>';
+}
+$('sumOut').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t)pop(t.dataset.t)});
+
+/* ---------- offers by day ---------- */
+function renderOffers(){
+  $('obrands').innerHTML=BR.map(b=>'<button class="chip" data-b="'+b.k+'" aria-pressed="'+(b.k===oBrand)+'"><span class="dot" style="background:'+b.c+'"></span>'+b.n+'</button>').join('');
+  const ds=Object.values(snaps).filter(x=>x.brand===oBrand).map(x=>x.date).sort().reverse();
+  const cur=ds.includes($('odate').value)?$('odate').value:ds[0];
+  $('odate').innerHTML=ds.map(d=>'<option value="'+d+'"'+(d===cur?' selected':'')+'>'+dayLabel(d)+'</option>').join('');
+  $('osec').innerHTML=['all',...Object.keys(SEC)].map(s=>'<button class="chip" data-s="'+s+'" aria-pressed="'+(s===oSec)+'">'+(s==='all'?'All':SEC[s])+'</button>').join('');
+  if(!cur){$('offOut').innerHTML='<div class="empty">No uploads for '+BN[oBrand].n+' yet.</div>';return}
+  const snap=snaps[oBrand+'_'+cur],pc={};
+  const gp=s=>{if(s in pc)return pc[s];const p=Object.values(snaps).filter(x=>x.brand===oBrand&&x.date<cur&&x.rows.some(r=>r.section===s)).map(x=>x.date).sort().pop();return pc[s]=p?{d:p,rows:snaps[oBrand+'_'+p].rows.filter(r=>r.section===s)}:null};
+  const order=Object.keys(SEC);
+  const rows=snap.rows.filter(r=>oSec==='all'||r.section===oSec).slice().sort((a,b)=>order.indexOf(a.section)-order.indexOf(b.section)||a.price-b.price);
+  const removed=[];
+  for(const s of new Set(rows.map(r=>r.section))){const p=gp(s);if(p){const ks=new Set(rows.filter(r=>r.section===s).map(key));removed.push(...p.rows.filter(r=>!ks.has(key(r))))}}
+  let h='<table class="stack"><thead><tr><th>Offer</th><th>Section</th><th class="n">Deno</th><th class="n">Validity</th><th class="n">Commission</th><th class="n">OTF %</th><th>vs previous</th></tr></thead><tbody>';
+  for(const r of rows){
+    const p=gp(r.section);let ch='<span class="note">first upload</span>';
+    if(p){const o=p.rows.find(x=>key(x)===key(r));
+      if(!o)ch='<span class="pill">New since '+esc(dayLabel(p.d))+'</span>';
+      else{const d=pct(r)-pct(o);ch=Math.abs(d)<0.05?'<span class="note">same</span>':'<span class="'+(d>0?'up':'dn')+'">'+(d>0?'▲ +':'▼ ')+d.toFixed(1)+' pts</span> <span class="note">was '+fmtP(pct(o))+'</span>'}}
+    const P=pct(r);
+    h+='<tr><td class="full">'+esc(r.offer||'—')+'</td><td>'+esc(SEC[r.section])+'</td><td class="n">Tk '+esc(r.price)+'</td><td class="n">'+(r.validity??'–')+' days</td><td class="n">Tk '+esc(r.comm||0)+'</td><td class="n'+(P>cfg.cap?' flag':'')+'">'+fmtP(P)+'</td><td>'+ch+'</td></tr>';
+  }
+  h+='</tbody></table>';
+  if(!rows.length)h='<div class="empty">No '+esc(SEC[oSec]||'')+' offers in this upload.</div>';
+  if(removed.length)h+='<p class="note">Gone since the previous upload: '+esc(removed.map(r=>'Tk '+r.price+' '+(r.offer||'')).join(' · '))+'</p>';
+  h+='<div class="row" style="margin-top:14px"><button class="btn ghost" id="editDay">Edit this day</button><button class="btn warn" id="delDay">Delete this day</button></div>';
+  $('offOut').innerHTML=h;
+  $('editDay').onclick=()=>{editing=snap.brand+'_'+snap.date;review=snap.rows.map(r=>({...r,brand:snap.brand,date:snap.date}));go('upload');renderReview();$('revNote').textContent='— editing '+BN[snap.brand].n+' '+dayLabel(snap.date)+'; Save replaces that day.'};
+  const del=$('delDay');del.onclick=()=>{if(del.dataset.arm)delSnap(snap.brand+'_'+snap.date);else{del.dataset.arm=1;del.textContent='Tap again to delete '+dayLabel(cur)}};
+}
+
+/* ---------- upload & review ---------- */
+const normSec=s=>{s=String(s||'').toLowerCase();
+  if(/rate|cutter|\brc\b|আর\.?সি|রেইট/.test(s))return 'rc';
+  if(/combo|mix|bundle|মিক্স|বান্ডেল/.test(s))return 'combo';
+  if(/voice|minute|\bmin|মিনিট/.test(s))return 'voice';
+  if(/data|internet|gb|ইন্টারনেট|watch|other/.test(s))return 'data';return ''};
+const normBrand=s=>{s=String(s||'').toLowerCase();if(/grameen|\bgp\b/.test(s))return 'gp';if(/bangla|\bbl\b/.test(s))return 'bl';if(/robi/.test(s))return 'robi';if(/cirkle|circle/.test(s))return 'cirkle';return ''};
+const normDate=v=>{if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+pad(v.getMonth()+1)+'-'+pad(v.getDate());
+  const s=toEn(v).trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
+  m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(m)return (m[3].length===2?'20'+m[3]:m[3])+'-'+pad(m[2])+'-'+pad(m[1]);return ''};
+const opt=(o,v)=>Object.entries(o).map(([k,n])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+esc(n)+'</option>').join('');
+
+function renderReview(){
+  $('revWrap').classList.toggle('hide',!review.length);
+  $('rev').innerHTML=review.map((r,i)=>{const P=pct(r),bad=r.comm===null||r.comm===undefined||!r.price;
+    return '<tr data-i="'+i+'"><td data-l="Brand"><select data-f="brand">'+opt(Object.fromEntries(BR.map(b=>[b.k,b.n])),r.brand)+'</select></td>'+
+    '<td data-l="Date"><input type="date" data-f="date" value="'+esc(r.date)+'"></td>'+
+    '<td data-l="Section"><select data-f="section">'+opt(SEC,r.section)+'</select></td>'+
+    '<td class="w" data-l="Offer"><input data-f="offer" value="'+esc(r.offer)+'"></td>'+
+    '<td class="nn" data-l="Deno Tk"><input data-f="price" inputmode="decimal" value="'+esc(r.price??'')+'"></td>'+
+    '<td class="nn" data-l="Validity d"><input data-f="validity" inputmode="decimal" value="'+esc(r.validity??'')+'"></td>'+
+    '<td class="nn" data-l="Comm. Tk"><input data-f="comm" inputmode="decimal" value="'+esc(r.comm??'')+'"'+(bad?' style="border-color:var(--red)"':'')+'></td>'+
+    '<td class="n'+(P>cfg.cap?' flag':'')+'" data-l="OTF %" data-p>'+fmtP(P)+'</td>'+
+    '<td><button class="btn ghost" data-del style="min-height:40px;padding:4px 12px" aria-label="Remove row">✕</button></td></tr>'}).join('');
+}
+$('rev').addEventListener('input',e=>{const tr=e.target.closest('tr'),f=e.target.dataset.f;if(!tr||!f)return;const r=review[+tr.dataset.i];
+  r[f]=['price','validity','comm'].includes(f)?num(e.target.value):e.target.value;
+  const td=tr.querySelector('[data-p]'),P=pct(r);td.textContent=fmtP(P);td.classList.toggle('flag',P>cfg.cap)});
+$('rev').addEventListener('change',e=>{if(e.target.dataset.f){const r=review[+e.target.closest('tr').dataset.i];r[e.target.dataset.f]=e.target.value}});
+$('rev').addEventListener('click',e=>{if(e.target.closest('[data-del]')){review.splice(+e.target.closest('tr').dataset.i,1);renderReview()}});
+$('addRow').onclick=()=>{review.push({brand:BN[$('ubrand').value]?$('ubrand').value:'robi',date:$('udate').value||today(),section:$('usec').value||'data',offer:'',price:null,validity:30,comm:null});renderReview()};
+$('clrRev').onclick=()=>{review=[];editing=null;$('revNote').textContent='';renderReview();say('')};
+function say(t,err){$('ustat').textContent=t;$('ustat').classList.toggle('err',!!err)}
+$('saveRev').onclick=async()=>{
+  const ok=review.filter(r=>BN[r.brand]&&r.date&&r.price>0);
+  if(!ok.length){say('Nothing to save: each row needs a brand, date and deno.',1);return}
+  const groups={};for(const r of ok){const id=r.brand+'_'+r.date;(groups[id]=groups[id]||[]).push({section:SEC[r.section]?r.section:'data',offer:r.offer||'',price:r.price,validity:r.validity??null,comm:r.comm||0})}
+  $('saveRev').disabled=true;say('Saving…');
+  try{
+    if(editing&&!groups[editing])await delSnap(editing);
+    for(const [id,rows] of Object.entries(groups)){const [brand,date]=id.split('_');
+      const base=(id===editing||!snaps[id])?[]:snaps[id].rows,ks=new Set(rows.map(key));
+      await putSnap({brand,date,rows:[...base.filter(r=>!ks.has(key(r))),...rows],updated:new Date().toISOString()})}
+    say('Saved '+ok.length+' offers.'+(review.length>ok.length?' Skipped '+(review.length-ok.length)+' rows with no deno.':''));
+    review=[];editing=null;$('revNote').textContent='';renderReview();
+  }catch(e){say('Could not save: '+(e.message||e),1)}
+  $('saveRev').disabled=false;
+};
+
+const HINT={
+ gp:'GP "Retail Cockpit" (Powerload screen, Bengali text, blue accents). Price at the right of each card as "৳ ৮৯". Commission shown as the letter C followed by a number ("C ০" = 0 Tk). Validity like "৭ দিন" = 7 days. Tabs: বান্ডেল=combo, মিনিট=minute, ইন্টারনেট=internet, আর.সি=rate cutter. "১ পয়সা প্রতি সেকেন্ড" or "টাকা প্রতি মিনিট" = rate cutter.',
+ bl:'Banglalink "iTopUp" (orange buttons). Deno/price inside the orange button, e.g. "TK. ৪৯৮". Retailer commission at top right next to the money-bag icon, e.g. "TK. ৪০". Validity under the clock icon. Tabs: ইন্টারনেট=internet, মিনিট=minute, মিক্স=combo, রেইট কাটার=rate cutter.',
+ robi:'Robi "G-Store offer" screen; small red/orange chevron logo on each card. Title like "TK598: 45GB 30Days", calendar icon with validity, then a circular icon followed by a green number = commission in Tk, and "৳ 598" at right = price.',
+ cirkle:'Cirkle "G-Store offer" screen (Red Cube); small red "cirkle" word logo on each card. Title like "Tk629-1000mins 30 days", calendar icon with validity, a circular icon followed by a green number = commission in Tk, "৳ 629" at right = price. If the calendar validity is blank, take it from the title (e.g. "30D").'};
+function promptFor(brand,sec){
+  const hints=brand?'Brand: '+BN[brand].n+'. App notes: '+HINT[brand]:'Identify the brand from the app look:\n'+BR.map(b=>'- '+b.k+': '+HINT[b.k]).join('\n');
+  return 'You read one screenshot from a Bangladesh mobile-operator retailer app and list every recharge offer card in it.\n'+hints+'\n'+(sec?'The open tab is '+SEC[sec]+'.\n':'')+
+  'Return ONLY JSON, no prose, no code fences: {"brand":"gp|bl|robi|cirkle","offers":[{"section":"internet|combo|minute|ratecutter","offer":"short English text e.g. 45GB, 30GB+500Min, Chorki+1GB, 1 paisa/sec","price":number,"validity_days":number or null,"commission":number or null}]}\n'+
+  'Rules: convert Bengali digits (০১২৩৪৫৬৭৮৯) to 0-9. price = deno in Tk. commission = retailer commission/OTF/cashback in Tk (0 if shown as 0, null if not shown; if shown as a percent, convert to Tk). Hours validity: days = hours/24. Skip cards cut off so their price is not visible. section: internet = data only (streaming/watch packs count as internet); minute = voice minutes only; combo = internet + minutes; ratecutter = call-rate cutter.';
+}
+const toB64=f=>new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const s=Math.min(1,2000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.9).split(',')[1])};img.onerror=()=>no(new Error('not an image'));img.src=u});
+async function askAI(prompt,file){
+  if(sample){const r=await sample(prompt,{images:[file],modelTier:'default'});return r.text||''}
+  if(inClaude)throw new Error('Screenshot reading was not allowed here. Use Excel, or allow it when asked.');
+  if(!keyCfg.key)throw new Error('Add your Claude API key in Settings to read screenshots.');
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':keyCfg.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:keyCfg.model||'claude-sonnet-5-5',max_tokens:4000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:await toB64(file)}},{type:'text',text:prompt}]}]})});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error((j.error&&j.error.message)||('API error '+res.status));
+  return (j.content||[]).map(c=>c.text||'').join('');
+}
+const SMAP={internet:'data',data:'data',combo:'combo',minute:'voice',voice:'voice',ratecutter:'rc',rc:'rc'};
+async function readImage(file,brand,date,sec){
+  const t=await askAI(promptFor(brand,sec),file);
+  const a=t.indexOf('{'),b=t.lastIndexOf('}');let obj;
+  try{obj=JSON.parse(t.slice(a,b+1))}catch(e){const x=t.indexOf('['),y=t.lastIndexOf(']');obj={offers:JSON.parse(t.slice(x,y+1))}}
+  const br=brand||normBrand(obj.brand)||'robi';
+  for(const o of obj.offers||[]){const s=String(o.section||'').toLowerCase().replace(/[^a-z]/g,'');
+    review.push({brand:br,date,section:SMAP[s]||normSec(s)||sec||'data',offer:String(o.offer||''),price:num(o.price),validity:num(o.validity_days),comm:num(o.commission)})}
+  return {n:(obj.offers||[]).length,br};
+}
+async function readSheet(file,brand,date,sec){
+  if(!window.XLSX)throw new Error('Excel reader did not load; check the internet connection.');
+  const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true});let n=0;
+  for(const name of wb.SheetNames){
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{defval:''});if(!rows.length)continue;
+    const H=Object.keys(rows[0]),lo=h=>h.toLowerCase(),find=re=>H.find(h=>re.test(lo(h)));
+    const cP=H.find(h=>/%|pct|percent/.test(lo(h)));
+    const cC=H.find(h=>h!==cP&&/comm|otf|\bcb\b|cash/.test(lo(h)));
+    const c={b:find(/brand|operator/),d:find(/date|day/),s:find(/section|category|type/),o:find(/offer|pack|desc|name|benefit/),p:H.find(h=>h!==cC&&h!==cP&&/deno|price|mrp|amount|\btk\b/.test(lo(h))),v:find(/valid|duration/)};
+    for(const r of rows){const price=num(r[c.p]);if(!price)continue;
+      let comm=cC?num(r[cC]):null;
+      if(comm===null&&cP){let p=num(r[cP]);if(p!==null){if(p>0&&p<1&&String(r[cP]).indexOf('%')<0)p*=100;comm=+(price*p/100).toFixed(2)}}
+      review.push({brand:normBrand(r[c.b])||brand||'robi',date:normDate(r[c.d])||date,section:normSec(r[c.s])||sec||'data',offer:String(r[c.o]??''),price,validity:num(r[c.v]),comm});n++}
+  }
+  return {n};
+}
+async function handleFiles(files){
+  const brand=$('ubrand').value,date=$('udate').value||today(),sec=$('usec').value;let i=0,tot=0;
+  for(const f of files){i++;say('Reading '+(files.length>1?i+' of '+files.length:f.name)+'…');
+    try{const r=/\.(xlsx|xls|csv)$/i.test(f.name)?await readSheet(f,brand,date,sec):await readImage(f,brand,date,sec);tot+=r.n;
+      say('Read '+tot+' offers'+(r.br&&!brand?' ('+BN[r.br].n+' detected)':'')+'. Check below, then Save.')}
+    catch(e){say((e&&e.code==='rate_limited')?'Too many reads just now; wait a minute and try again.':(e&&e.code==='not_granted')?'Screenshot reading was not allowed. Use Excel, or allow it when asked.':'Could not read '+f.name+': '+(e.message||e),1)}
+    renderReview();
+  }
+}
+const drop=$('drop');
+drop.onclick=()=>$('file').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
+$('file').onchange=e=>{handleFiles([...e.target.files]);e.target.value=''};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};drop.ondragleave=()=>drop.classList.remove('on');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');handleFiles([...e.dataTransfer.files])};
+document.addEventListener('paste',e=>{if(view!=='upload')return;const fs=[...(e.clipboardData?.files||[])];if(fs.length)handleFiles(fs)});
+
+/* ---------- settings ---------- */
+function fillCfg(){$('cb1').value=cfg.b1;$('cb2').value=cfg.b2;$('cm').value=cfg.m;$('ccap').value=cfg.cap;$('apiKey').value=keyCfg.key;$('apiModel').value=keyCfg.model}
+$('saveCfg').onclick=async()=>{cfg={b1:num($('cb1').value)??400,b2:num($('cb2').value)??600,m:num($('cm').value)??30,cap:num($('ccap').value)??10};lsSave();
+  try{if(db)await db.doc('settings/main').set(cfg);$('cfgMsg').textContent='Saved.'}catch(e){$('cfgMsg').textContent='Saved on this device only.'}};
+$('saveKey').onclick=()=>{keyCfg={key:$('apiKey').value.trim(),model:$('apiModel').value.trim()||'claude-sonnet-5-5'};try{localStorage.setItem(KEY,JSON.stringify(keyCfg));$('keyMsg').textContent='Saved on this device.'}catch(e){$('keyMsg').textContent='This browser blocked saving.'}};
+function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+$('bkOut').onclick=()=>dl('otf-backup-'+today()+'.json',new Blob([JSON.stringify({snaps,cfg},null,1)],{type:'application/json'}));
+$('bkIn').onclick=()=>$('bkFile').click();
+$('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());let n=0;for(const [k,v] of Object.entries(d.snaps||{}))if(v&&BN[v.brand]&&v.date&&Array.isArray(v.rows)){await putSnap(fixSnap(v));n++}
+    if(d.cfg)cfg={...cfg,...d.cfg};lsSave();$('bkMsg').textContent='Imported '+n+' upload days.'}catch(err){$('bkMsg').textContent='That file is not a valid backup.'}};
+$('xlsSum').onclick=()=>{const m=$('mon').value;const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([...sumAOA(buildSummary(m,'data')),[],...sumAOA(buildSummary(m,'voice'))]),'Summary '+monLabel(m).replace("'",''));
+  const all=[['Brand','Date','Section','Offer','Deno','Validity','Commission Tk','OTF %']];
+  for(const s of Object.values(snaps).filter(x=>x.date.startsWith(m)).sort((a,b)=>a.date.localeCompare(b.date)))for(const r of s.rows)all.push([BN[s.brand].n,s.date,SEC[r.section],r.offer,r.price,r.validity,r.comm,+pct(r).toFixed(2)]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(all),'Offers');XLSX.writeFile(wb,'OTF-'+m+'.xlsx')};
+$('copySum').onclick=async()=>{const m=$('mon').value,t=[...sumAOA(buildSummary(m,'data')),[],...sumAOA(buildSummary(m,'voice'))].map(r=>r.join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(t);$('copyMsg').textContent='Copied — paste into Excel.'}catch(e){$('copyMsg').textContent='Copy was blocked by the browser.'}};
+
+/* ---------- shell ---------- */
+function go(v){view=v;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  ['summary','offers','upload','rules'].forEach(k=>$('v-'+k).classList.toggle('hide',k!==v));if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();window.scrollTo(0,0)}
+function render(){if(view==='summary')renderSummary();else if(view==='offers')renderOffers();else if(view==='rules')fillCfg()}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+$('mon').onchange=renderSummary;$('odate').onchange=renderOffers;
+$('obrands').onclick=e=>{const b=e.target.closest('[data-b]');if(b){oBrand=b.dataset.b;$('odate').value='';renderOffers()}};
+$('osec').onclick=e=>{const b=e.target.closest('[data-s]');if(b){oSec=b.dataset.s;renderOffers()}};
+$('ubrand').innerHTML='<option value="">Auto-detect</option>'+BR.map(b=>'<option value="'+b.k+'">'+b.n+'</option>').join('');
+$('usec').innerHTML='<option value="">Auto-detect</option>'+opt(SEC,'');
+$('udate').value=today();
+const start=(location.hash||'').slice(1);go(['summary','offers','upload','rules'].includes(start)?start:'summary');
+
+if(!inClaude){
+  $('store').textContent='Saved on this device.';$('keyBox').classList.remove('hide');$('bkBox').classList.remove('hide');$('xlsSum').classList.remove('hide');
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}else{
+  const norm=s=>{const arr=Array.isArray(s)?s:(s&&(s.docs||s.items||s.rows))||[];return arr.map(d=>typeof d.data==='function'?d.data():(d.data&&typeof d.data==='object'?d.data:d))};
+  (async()=>{
+    const t=setTimeout(()=>{$('store').textContent='Saved in this browser only.'},10000);
+    claude.use('sample').then(async s=>{try{if(s&&(await s.limits()).images)sample=s}catch(e){}});
+    db=await claude.use('db');
+    if(!db){clearTimeout(t);$('store').textContent='Saved in this browser only.';return}
+    try{const c=await db.doc('settings/main').get();const v=c&&(typeof c.data==='function'?c.data():(c.data||c));if(v&&v.m)cfg={...cfg,...v}}catch(e){}
+    db.collection('snapshots').onSnapshot(s=>{clearTimeout(t);const next={};for(const d of norm(s))if(d&&d.brand&&d.date&&Array.isArray(d.rows))next[d.brand+'_'+d.date]=fixSnap(d);
+      snaps=next;lsSave();$('store').textContent='Shared storage on.';render()},
+      ()=>{clearTimeout(t);$('store').textContent='Shared storage unavailable; saved in this browser only.'});
+  })();
+}
+}
+</script>
+</body>
+</html>
